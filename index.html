@@ -1,0 +1,838 @@
+<title>Sinema Rehberi</title>
+<meta name="claude:search" content="Film ve dizi katalog/rehber sitesi. Gerçek, tanınan film ve dizileri platforma, türe ve yıla göre listeler; arama yapılabilir, Türkçe/İngilizce dil desteği vardır. Bir karta tıklayınca puan, özet, yönetmen ve oyuncu bilgisiyle detay paneli açılır. Koyu, sinematik bir tema kullanır. IMDb veya Letterboxd tarzı bir katalog/inceleme sitesidir; film izletmez, sadece bilgi verir.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0d12">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Layout: dark cinema wall — a scrollable poster grid below a search/filter bar, with a slide-over detail panel for the selected title */
+:root {
+  --bg: #0b0d12;
+  --surface: #14171f;
+  --surface-2: #1b1f2a;
+  --fg: #eef0f4;
+  --muted: #9aa1b2;
+  --accent: #e3b341;
+  --accent-fg: #1a1406;
+  --line: #262b38;
+  --good: #5fb98c;
+  --font-display: 'Space Grotesk', 'Arial Narrow', sans-serif;
+  --font-body: 'Inter', -apple-system, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f2ee;
+    --surface: #ffffff;
+    --surface-2: #ebeae4;
+    --fg: #15171c;
+    --muted: #5d6170;
+    --accent: #a8731f;
+    --accent-fg: #fff8e8;
+    --line: #dcdad2;
+    --good: #2f7a56;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f3f2ee;
+  --surface: #ffffff;
+  --surface-2: #ebeae4;
+  --fg: #15171c;
+  --muted: #5d6170;
+  --accent: #a8731f;
+  --accent-fg: #fff8e8;
+  --line: #dcdad2;
+  --good: #2f7a56;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+a { color: inherit; }
+
+/* Top bar */
+.topbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  margin: 0 -16px;
+  padding: 14px 16px;
+  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 21;
+  background: var(--bg);
+}
+.topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.brand-mark {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--accent), #c98f1f);
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--accent-fg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.brand-name { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+
+.search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.search-wrap input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px 10px 36px;
+  color: var(--fg);
+  font-size: 0.95rem;
+  font-family: var(--font-body);
+}
+.search-wrap input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: 0.55; }
+
+.lang-switch {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.lang-switch button {
+  border: none;
+  background: var(--surface);
+  color: var(--muted);
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.lang-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.lang-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.filter-group { margin-top: 10px; }
+.filter-group:first-of-type { margin-top: 12px; }
+.filter-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 0 auto 6px;
+  max-width: 1200px;
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.chip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  font-family: var(--font-body);
+  white-space: nowrap;
+}
+.chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tab-chip { font-weight: 600; }
+.tab-chip .soon-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--good); margin-right: 6px; }
+
+.release-badge {
+  position: absolute;
+  top: 10px; right: 10px;
+  z-index: 1;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #9adcc0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+/* Main */
+main { max-width: 1200px; margin: 0 auto; padding-block: 20px 56px; }
+.result-count { color: var(--muted); font-size: 0.85rem; margin: 0 0 14px; }
+.empty-state { text-align: center; color: var(--muted); padding: 60px 16px; font-size: 0.95rem; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  text-align: left;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+.card:hover, .card:focus-visible { transform: translateY(-3px); border-color: var(--accent); }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.poster {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+  color: #fff;
+  overflow: hidden;
+}
+.poster::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.78) 100%);
+}
+.poster-icon {
+  position: absolute;
+  top: -18px; right: -18px;
+  width: 92px; height: 92px;
+  opacity: 0.16;
+  color: #fff;
+  z-index: 0;
+  pointer-events: none;
+}
+.poster-icon svg { width: 100%; height: 100%; display: block; }
+.poster-title {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.0rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.poster-badge {
+  position: absolute;
+  top: 10px; right: 10px;
+  z-index: 1;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #ffd87a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.poster-platform {
+  position: absolute;
+  top: 10px; left: 10px;
+  z-index: 1;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+}
+.card-meta {
+  padding: 9px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.card-meta .year-type { font-size: 0.76rem; color: var(--muted); }
+
+/* Detail panel */
+.scrim {
+  position: fixed; inset: 0;
+  background: rgba(5,6,9,0.55);
+  z-index: 29;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+.panel {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: min(440px, 100vw);
+  background: var(--surface);
+  z-index: 30;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  overflow-y: auto;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  border-left: 1px solid var(--line);
+}
+.panel.open { transform: translateX(0); }
+.panel-hero {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: flex-end;
+  padding: 20px;
+  position: relative;
+  color: #fff;
+}
+.panel-hero::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.1) 30%, rgba(0,0,0,0.85) 100%);
+}
+.panel-hero h2 { position: relative; z-index: 1; font-size: 1.5rem; }
+.panel-close {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 14px;
+  z-index: 2;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: #fff;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.panel-body { padding: 18px 20px 32px; display: flex; flex-direction: column; gap: 16px; }
+.panel-stats { display: flex; gap: 18px; flex-wrap: wrap; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat .num { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stat .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.panel-section h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px; font-family: var(--font-body); font-weight: 600; }
+.panel-section p { margin: 0; line-height: 1.6; font-size: 0.92rem; }
+.tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; color: var(--muted); }
+.trust-note { display: flex; gap: 8px; align-items: flex-start; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+
+footer {
+  max-width: 1200px; margin: 0 auto; padding: 24px 0 40px;
+  color: var(--muted); font-size: 0.78rem; border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px;
+}
+
+@media (max-width: 480px) {
+  .panel { width: 100vw; }
+}
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="brand">
+      <span class="brand-mark">SR</span>
+      <span class="brand-name">Sinema Rehberi</span>
+    </div>
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="search" type="text" autocomplete="off">
+    </div>
+    <div class="lang-switch" id="langSwitch">
+      <button data-lang="tr">TR</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <div class="filters" id="tabFilters"></div>
+  </div>
+  <div class="filter-group">
+    <div class="filters" id="platformFilters"></div>
+  </div>
+  <div class="filter-group">
+    <div class="filters" id="genreFilters"></div>
+  </div>
+</div>
+
+<main>
+  <p class="result-count" id="resultCount"></p>
+  <div class="grid" id="grid"></div>
+  <div class="empty-state" id="emptyState" hidden></div>
+</main>
+
+<footer id="footerNote"></footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-hidden="true">
+  <div id="panelContent"></div>
+</aside>
+
+<script>
+(function(){
+  const STR = {
+    tr: {
+      searchPlaceholder: "Film veya dizi ara…",
+      all: "Tümü",
+      results: n => n === 1 ? "1 sonuç" : n + " sonuç listeleniyor",
+      empty: "Aramanla eşleşen bir şey bulunamadı.",
+      footer: "Sinema Rehberi, film ve dizilere dair bilgi, özet ve puan sunan bir katalogdur. Hiçbir içeriği barındırmaz veya oynatmaz.",
+      trust: "Bu bilgiler katalog amaçlıdır. Sinema Rehberi hiçbir film veya diziyi barındırmaz ya da yayınlamaz.",
+      ratingLabel: "oy",
+      yearLabel: "Yıl",
+      durationLabel: "Süre",
+      summary: "Özet",
+      genreLabel: "Tür / Platform",
+      directorLabel: "Yönetmen / Yaratıcı",
+      castLabel: "Oyuncular",
+      close: "Kapat",
+      tabCatalog: "Katalog",
+      tabUpcoming: "Yakında",
+      releaseLabel: "Çıkış Tarihi",
+      upcomingNote: "Tarihler değişebilir; resmi platform veya dağıtımcı duyurularını kontrol et.",
+      genres: { Drama:"Dram", Crime:"Suç", SciFi:"Bilim Kurgu", Fantasy:"Fantastik", Comedy:"Komedi", Thriller:"Gerilim", Animation:"Animasyon", Action:"Aksiyon", Biography:"Biyografi", Mystery:"Gizem", History:"Tarih" },
+      types: { Film:"Film", Series:"Dizi" },
+      months: ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"]
+    },
+    en: {
+      searchPlaceholder: "Search movies or series…",
+      all: "All",
+      results: n => n === 1 ? "1 result" : n + " results",
+      empty: "Nothing matches your search.",
+      footer: "Sinema Rehberi is a catalog of information, summaries and ratings for films and series. It hosts or streams no content.",
+      trust: "This information is for catalog purposes only. Sinema Rehberi does not host or stream any film or series.",
+      ratingLabel: "votes",
+      yearLabel: "Year",
+      durationLabel: "Runtime",
+      summary: "Summary",
+      genreLabel: "Genre / Platform",
+      directorLabel: "Director / Creator",
+      castLabel: "Cast",
+      close: "Close",
+      tabCatalog: "Catalog",
+      tabUpcoming: "Coming soon",
+      releaseLabel: "Release date",
+      upcomingNote: "Dates can shift; check the platform's or distributor's official announcements.",
+      genres: { Drama:"Drama", Crime:"Crime", SciFi:"Sci-Fi", Fantasy:"Fantasy", Comedy:"Comedy", Thriller:"Thriller", Animation:"Animation", Action:"Action", Biography:"Biography", Mystery:"Mystery", History:"History" },
+      types: { Film:"Film", Series:"Series" },
+      months: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+    }
+  };
+
+  // Release-date source: industry calendars as reported in trade press (Variety, TheWrap, Den of Geek) as of December 2026. Dates may move.
+  const upcoming = [
+    { id:201, name:"Avengers: Doomsday", type:"Film", genre:"Action", platform:"Sinema", date:"2026-12-18", gradient:["#1a1414","#5c1414"],
+      desc:{tr:"Marvel Sinematik Evreni'nin yeni kötü adamı Doktor Doom'un ortaya çıkışıyla, geniş bir kahraman kadrosunun bir araya gelmesini konu alan yeni Avengers filmi.", en:"The new Avengers film brings together a sprawling cast of heroes as Doctor Doom emerges as the Marvel Cinematic Universe's next great threat."} },
+    { id:202, name:"Dune: Messiah", type:"Film", genre:"SciFi", platform:"Sinema", date:"2026-12-18", gradient:["#241c14","#5c4420"],
+      desc:{tr:"Paul Atreides'in imparator olarak hükümdarlığının, inancın ve iktidarın ağır bedelini ortaya çıkardığı Dune üçlemesinin kapanışı.", en:"The closing chapter of the Dune trilogy, as Paul Atreides' reign as emperor reveals the heavy cost of faith and power."} },
+    { id:203, name:"The Angry Birds Movie 3", type:"Film", genre:"Animation", platform:"Sinema", date:"2026-12-23", gradient:["#1c2014","#5c7020"],
+      desc:{tr:"Kızgın Kuşlar serisinin yeni maceralarla devam eden üçüncü animasyon filmi.", en:"The third animated installment in the Angry Birds film series, with the flock heading into a new adventure."} },
+    { id:204, name:"Tulsa King", type:"Series", genre:"Crime", platform:"Paramount+", date:"2026-12-18", gradient:["#1c1a14","#4a3d1f"],
+      desc:{tr:"Hapisten yeni çıkan yaşlı bir mafya üyesinin, Tulsa'da kendi suç düzenini kurmaya çalışmasını anlatan dizinin 4. sezonu.", en:"Season 4 follows an aging mobster fresh out of prison as he tries to build a new criminal enterprise in Tulsa."} },
+    { id:205, name:"Emily in Paris", type:"Series", genre:"Comedy", platform:"Netflix", date:"2026-12-24", gradient:["#241420","#5c2a6b"],
+      desc:{tr:"Paris'te yaşayan Amerikalı bir pazarlamacının iş ve aşk hayatını konu alan dizinin 6. sezonu.", en:"Season 6 continues following an American marketer navigating work and romance while living in Paris."} },
+    { id:206, name:"Mayfair Witches", type:"Series", genre:"Fantasy", platform:"HBO Max", date:"2026-12-30", gradient:["#1a1424","#3a1f5c"],
+      desc:{tr:"Güçlü bir cadı soyundan gelen bir beyin cerrahının, ailesinin doğaüstü mirasıyla yüzleşmesini konu alan dizinin 3. sezonu.", en:"Season 3 follows a neurosurgeon descended from a powerful line of witches as she confronts her family's supernatural legacy."} },
+    { id:207, name:"The Pitt", type:"Series", genre:"Drama", platform:"HBO Max", date:"2027-01-07", gradient:["#14181c","#2c3a40"],
+      desc:{tr:"Pittsburgh'daki bir hastanenin acil servisinde geçen, tek bir vardiyayı gerçek zamanlı olarak anlatan dizinin yeni sezonu.", en:"The new season continues the real-time, single-shift portrait of a Pittsburgh hospital's emergency department."} },
+    { id:208, name:"3 Body Problem", type:"Series", genre:"SciFi", platform:"Netflix", date:"2027-01-14", gradient:["#14181c","#1f3a5c"],
+      desc:{tr:"Uzaylı bir tehditle karşı karşıya kalan bilim insanlarının, insanlığın geleceğini kurtarma çabasını konu alan dizinin 2. sezonu.", en:"Season 2 continues as scientists confront an alien threat and race to secure humanity's future."} },
+    { id:209, name:"Your Friendly Neighborhood Spider-Man", type:"Series", genre:"Animation", platform:"Disney+", date:"2027-01-13", gradient:["#1c1424","#5c2050"],
+      desc:{tr:"Genç Peter Parker'ın Örümcek-Adam olarak ilk günlerini anlatan animasyon dizisinin 2. sezonu.", en:"Season 2 of the animated series following a teenage Peter Parker's early days as Spider-Man."} },
+    { id:210, name:"Ahsoka", type:"Series", genre:"SciFi", platform:"Disney+", date:"2027-01-20", gradient:["#141a24","#2c4668"],
+      desc:{tr:"Eski bir Jedi olan Ahsoka Tano'nun, galaksiye dönen eski bir tehdide karşı verdiği mücadeleyi konu alan dizinin 2. sezonu.", en:"Season 2 follows former Jedi Ahsoka Tano as she confronts a returning threat to the galaxy."} }
+  ];
+
+  const titles = [
+    { id:1, name:"Breaking Bad", type:"Series", year:2008, genre:"Crime", platform:"Netflix", rating:9.5, votes:"2.1M", duration:{tr:"5 sezon",en:"5 seasons"}, gradient:["#1a1f16","#3a4a20"],
+      desc:{tr:"Kanser teşhisi konan bir kimya öğretmeninin, ailesine para bırakmak için uyuşturucu üretimine girişmesini ve bu süreçte dönüşümünü anlatır.", en:"A chemistry teacher diagnosed with cancer turns to producing methamphetamine to secure his family's future, and is transformed by it."},
+      cast:["Bryan Cranston","Aaron Paul","Anna Gunn"], director:"Vince Gilligan" },
+    { id:2, name:"Stranger Things", type:"Series", year:2016, genre:"SciFi", platform:"Netflix", rating:8.6, votes:"1.3M", duration:{tr:"4 sezon",en:"4 seasons"}, gradient:["#1a1424","#5c1f28"],
+      desc:{tr:"1980'lerde küçük bir Amerikan kasabasında kaybolan bir çocuğun ardından ortaya çıkan doğaüstü olayları ve gizli hükûmet deneylerini konu alır.", en:"In a 1980s American town, a boy's disappearance unravels supernatural events and a secret government experiment."},
+      cast:["Millie Bobby Brown","Finn Wolfhard","Winona Ryder"], director:"The Duffer Brothers" },
+    { id:3, name:"Game of Thrones", type:"Series", year:2011, genre:"Fantasy", platform:"HBO Max", rating:9.2, votes:"2.3M", duration:{tr:"8 sezon",en:"8 seasons"}, gradient:["#1c1a14","#4a3d1f"],
+      desc:{tr:"Yedi Krallık tahtı için birbiriyle çatışan hanedanların ve yaklaşan doğaüstü bir tehdidin hikâyesi.", en:"Noble houses vie for control of the Iron Throne while an ancient supernatural threat stirs beyond the Wall."},
+      cast:["Emilia Clarke","Kit Harington","Peter Dinklage"], director:"D.B. Weiss, David Benioff" },
+    { id:4, name:"The Mandalorian", type:"Series", year:2019, genre:"SciFi", platform:"Disney+", rating:8.6, votes:"480K", duration:{tr:"3 sezon",en:"3 seasons"}, gradient:["#141a1e","#2c4650"],
+      desc:{tr:"Galaksinin uzak köşelerinde dolaşan yalnız bir ödül avcısının, gizemli bir çocuğu koruma altına almasıyla gelişen hikâye.", en:"A lone bounty hunter roaming the outer reaches of the galaxy takes on the task of protecting a mysterious child."},
+      cast:["Pedro Pascal","Carl Weathers"], director:"Jon Favreau" },
+    { id:5, name:"Succession", type:"Series", year:2018, genre:"Drama", platform:"HBO Max", rating:8.9, votes:"370K", duration:{tr:"4 sezon",en:"4 seasons"}, gradient:["#1a1a1a","#3a3a3a"],
+      desc:{tr:"Yaşlanan bir medya patronunun çocukları arasında şirketin kontrolü için verilen acımasız mücadeleyi anlatır.", en:"The children of an aging media mogul wage a ruthless battle for control of the family empire."},
+      cast:["Brian Cox","Jeremy Strong","Sarah Snook"], director:"Jesse Armstrong" },
+    { id:6, name:"Money Heist", type:"Series", year:2017, genre:"Crime", platform:"Netflix", rating:8.2, votes:"490K", duration:{tr:"5 sezon",en:"5 seasons"}, gradient:["#241414","#5c1414"],
+      desc:{tr:"İsimlerini şehirlerden alan bir grup soyguncunun, İspanyol Darphanesi'ni ele geçirerek tarihin en büyük soygununu planlamasını konu alır.", en:"A group of robbers, each named after a city, plot to pull off the biggest heist in history at the Royal Mint of Spain."},
+      cast:["Úrsula Corberó","Álvaro Morte","Itziar Ituño"], director:"Álex Pina" },
+    { id:7, name:"Dark", type:"Series", year:2017, genre:"Mystery", platform:"Netflix", rating:8.8, votes:"400K", duration:{tr:"3 sezon",en:"3 seasons"}, gradient:["#14181c","#2a3540"],
+      desc:{tr:"Küçük bir Alman kasabasında kaybolan çocukların, dört aileyi dört farklı zaman diliminde birbirine bağlayan bir sırra götürmesini anlatır.", en:"Child disappearances in a small German town expose a mystery spanning four families across multiple timelines."},
+      cast:["Louis Hofmann","Lisa Vicari"], director:"Baran bo Odar" },
+    { id:8, name:"Chernobyl", type:"Series", year:2019, genre:"History", platform:"HBO Max", rating:9.3, votes:"780K", duration:{tr:"1 sezon",en:"1 season"}, gradient:["#1a1e1a","#3a4a3a"],
+      desc:{tr:"1986'daki Çernobil nükleer felaketini ve ardından gelen örtbas çabalarıyla temizlik sürecini gerçek olaylara dayanarak anlatır.", en:"A dramatization of the 1986 Chernobyl nuclear disaster, the cover-up that followed, and the effort to contain it."},
+      cast:["Jared Harris","Stellan Skarsgård","Emily Watson"], director:"Craig Mazin" },
+    { id:9, name:"The Bear", type:"Series", year:2022, genre:"Drama", platform:"Disney+", rating:8.6, votes:"210K", duration:{tr:"3 sezon",en:"3 seasons"}, gradient:["#241a14","#5c3420"],
+      desc:{tr:"Ağabeyinin ölümünün ardından ailesinin sandviç dükkânını devralan genç bir şefin kaos içindeki mutfağı toparlama çabası.", en:"A young chef returns to run his family's sandwich shop after his brother's death, battling a chaotic kitchen."},
+      cast:["Jeremy Allen White","Ayo Edebiri"], director:"Christopher Storer" },
+    { id:10, name:"Oppenheimer", type:"Film", year:2023, genre:"Biography", platform:"Sinema", rating:8.3, votes:"780K", duration:{tr:"180 dk",en:"180 min"}, gradient:["#1c1a14","#4a3d1f"],
+      desc:{tr:"Atom bombasının geliştirilmesine öncülük eden fizikçi J. Robert Oppenheimer'ın hayatını ve ahlaki ikilemlerini konu alır.", en:"The story of physicist J. Robert Oppenheimer's role in developing the atomic bomb and the moral reckoning that followed."},
+      cast:["Cillian Murphy","Emily Blunt","Robert Downey Jr."], director:"Christopher Nolan" },
+    { id:11, name:"Dune: Part Two", type:"Film", year:2024, genre:"SciFi", platform:"Sinema", rating:8.5, votes:"520K", duration:{tr:"166 dk",en:"166 min"}, gradient:["#241c14","#5c4420"],
+      desc:{tr:"Paul Atreides'in Fremenlerle birleşerek ailesinin düşmanlarından intikam alma yolculuğunun devamını anlatır.", en:"Paul Atreides unites with the Fremen to seek revenge against those who destroyed his family."},
+      cast:["Timothée Chalamet","Zendaya","Rebecca Ferguson"], director:"Denis Villeneuve" },
+    { id:12, name:"Everything Everywhere All at Once", type:"Film", year:2022, genre:"SciFi", platform:"Sinema", rating:7.8, votes:"480K", duration:{tr:"139 dk",en:"139 min"}, gradient:["#1c1424","#5c2a5c"],
+      desc:{tr:"Vergi sorunlarıyla boğuşan bir çamaşırhane sahibinin, paralel evrenler arasında sıçrayarak evrenin çöküşünü önlemeye çalışmasını anlatır.", en:"An overwhelmed laundromat owner is swept into an adventure where she must jump across parallel universes to save existence."},
+      cast:["Michelle Yeoh","Ke Huy Quan","Jamie Lee Curtis"], director:"Daniel Kwan, Daniel Scheinert" },
+    { id:13, name:"Parasite", type:"Film", year:2019, genre:"Thriller", platform:"Sinema", rating:8.5, votes:"890K", duration:{tr:"132 dk",en:"132 min"}, gradient:["#14181c","#2c3a2c"],
+      desc:{tr:"Yoksul bir ailenin, hileyle zengin bir ailenin yanına sızmasıyla gelişen olayların beklenmedik bir şiddete dönüşmesini konu alır.", en:"A poor family schemes to infiltrate a wealthy household, setting off a chain of events that spirals into unexpected violence."},
+      cast:["Song Kang-ho","Lee Sun-kyun","Cho Yeo-jeong"], director:"Bong Joon-ho" },
+    { id:14, name:"The Shawshank Redemption", type:"Film", year:1994, genre:"Drama", platform:"Sinema", rating:9.3, votes:"2.9M", duration:{tr:"142 dk",en:"142 min"}, gradient:["#1a1e22","#39505c"],
+      desc:{tr:"Haksız yere hapse mahkûm edilen bir bankacının, hapishanede kurduğu dostluklar ve umudunu yitirmemesinin hikâyesi.", en:"A banker wrongly convicted of murder forges an enduring friendship in prison while refusing to lose hope."},
+      cast:["Tim Robbins","Morgan Freeman"], director:"Frank Darabont" },
+    { id:15, name:"Inception", type:"Film", year:2010, genre:"SciFi", platform:"Sinema", rating:8.8, votes:"2.5M", duration:{tr:"148 dk",en:"148 min"}, gradient:["#141a24","#2c4668"],
+      desc:{tr:"İnsanların rüyalarına girerek fikir çalan bir hırsızın, imkânsız kabul edilen bir fikir ekme görevine kalkışmasını anlatır.", en:"A thief who steals secrets through dream-sharing is given a chance to plant an idea rather than steal one."},
+      cast:["Leonardo DiCaprio","Elliot Page","Tom Hardy"], director:"Christopher Nolan" },
+    { id:16, name:"Interstellar", type:"Film", year:2014, genre:"SciFi", platform:"Sinema", rating:8.7, votes:"2.2M", duration:{tr:"169 dk",en:"169 min"}, gradient:["#14181c","#1f3550"],
+      desc:{tr:"Dünyanın yaşanmaz hâle geldiği bir gelecekte, insanlığa yeni bir yurt bulmak için bir solucan deliğinden geçen bir ekibin hikâyesi.", en:"In a dying world, a team of explorers travels through a wormhole to find a new home for humanity."},
+      cast:["Matthew McConaughey","Anne Hathaway","Jessica Chastain"], director:"Christopher Nolan" },
+    { id:17, name:"The Dark Knight", type:"Film", year:2008, genre:"Action", platform:"Sinema", rating:9.0, votes:"2.8M", duration:{tr:"152 dk",en:"152 min"}, gradient:["#141414","#303030"],
+      desc:{tr:"Gotham'ı koruyan Batman'in, kaosu kendine amaç edinen Joker'le verdiği amansız mücadeleyi konu alır.", en:"Batman faces his greatest psychological and physical test as the Joker unleashes chaos on Gotham City."},
+      cast:["Christian Bale","Heath Ledger","Aaron Eckhart"], director:"Christopher Nolan" },
+    { id:18, name:"Fleabag", type:"Series", year:2016, genre:"Comedy", platform:"Prime Video", rating:8.7, votes:"120K", duration:{tr:"2 sezon",en:"2 seasons"}, gradient:["#241414","#5c2424"],
+      desc:{tr:"Londra'da yaşayan, keskin dilli ve dağınık hayatlı bir kadının, izleyiciye doğrudan seslenerek anlattığı kara mizahlı hikâyesi.", en:"A sharp-tongued, chaotic woman navigates grief and relationships in London, addressing the audience directly throughout."},
+      cast:["Phoebe Waller-Bridge","Sian Clifford"], director:"Phoebe Waller-Bridge" },
+    { id:19, name:"Ted Lasso", type:"Series", year:2020, genre:"Comedy", platform:"Apple TV+", rating:8.8, votes:"230K", duration:{tr:"3 sezon",en:"3 seasons"}, gradient:["#1a2418","#2f5c3a"],
+      desc:{tr:"Amerikan futbolu koçu olan Ted Lasso'nun, hiç bilmediği bir spor olan İngiliz futboluna koçluk etmek üzere İngiltere'ye gelmesini anlatır.", en:"An American football coach is hired to manage an English football club, despite having no experience with the sport."},
+      cast:["Jason Sudeikis","Hannah Waddingham","Brett Goldstein"], director:"Bill Lawrence, Jason Sudeikis" },
+    { id:20, name:"Severance", type:"Series", year:2022, genre:"SciFi", platform:"Apple TV+", rating:8.7, votes:"210K", duration:{tr:"2 sezon",en:"2 seasons"}, gradient:["#14181c","#2c3a40"],
+      desc:{tr:"Çalışanların hafızalarının iş ve özel hayat arasında cerrahi olarak ayrıldığı bir şirkette yaşanan gizemli olayları konu alır.", en:"Employees at a company have their memories surgically divided between work and personal life, with unsettling consequences."},
+      cast:["Adam Scott","Britt Lower","Tramell Tillman"], director:"Dan Erickson" },
+    { id:21, name:"The Last of Us", type:"Series", year:2023, genre:"Drama", platform:"HBO Max", rating:8.7, votes:"430K", duration:{tr:"2 sezon",en:"2 seasons"}, gradient:["#1a1e16","#3a4a2c"],
+      desc:{tr:"Mantar kaynaklı bir salgının yok ettiği bir dünyada, sert bir hayatta kalma uzmanının bağışıklığı olan bir genç kızı güvenli bölgeye ulaştırma yolculuğu.", en:"In a world devastated by a fungal pandemic, a hardened survivor must escort a girl who may hold the key to a cure."},
+      cast:["Pedro Pascal","Bella Ramsey"], director:"Craig Mazin, Neil Druckmann" },
+    { id:22, name:"Wednesday", type:"Series", year:2022, genre:"Comedy", platform:"Netflix", rating:8.1, votes:"400K", duration:{tr:"2 sezon",en:"2 seasons"}, gradient:["#1a1424","#3a2050"],
+      desc:{tr:"Nevermore Akademisi'ne gönderilen Wednesday Addams'ın, okulda ortaya çıkan gizemli olayları çözmeye çalışmasını anlatır.", en:"Wednesday Addams attempts to solve a mysterious series of murders while attending Nevermore Academy."},
+      cast:["Jenna Ortega","Catherine Zeta-Jones"], director:"Alfred Gough, Miles Millar" },
+    { id:23, name:"House of the Dragon", type:"Series", year:2022, genre:"Fantasy", platform:"HBO Max", rating:8.4, votes:"330K", duration:{tr:"2 sezon",en:"2 seasons"}, gradient:["#241414","#5c1414"],
+      desc:{tr:"Game of Thrones'tan 200 yıl önce geçen, Targaryen hanedanı içindeki taht mücadelesini anlatan bir öncül hikâye.", en:"Set 200 years before Game of Thrones, this prequel follows the Targaryen civil war over succession to the throne."},
+      cast:["Matt Smith","Emma D'Arcy","Olivia Cooke"], director:"Ryan Condal, George R.R. Martin" },
+    { id:24, name:"Spider-Man: Into the Spider-Verse", type:"Film", year:2018, genre:"Animation", platform:"Sinema", rating:8.4, votes:"620K", duration:{tr:"117 dk",en:"117 min"}, gradient:["#1c1424","#5c2050"],
+      desc:{tr:"Miles Morales'in kendi evrenindeki Örümcek-Adam olmayı öğrenirken, çok evrenden gelen diğer Örümcek-insanlarla tanışmasını anlatır.", en:"Miles Morales discovers his own path as Spider-Man while meeting counterparts from across the multiverse."},
+      cast:["Shameik Moore","Jake Johnson","Hailee Steinfeld"], director:"Bob Persichetti, Peter Ramsey, Rodney Rothman" },
+    { id:25, name:"The Office", type:"Series", year:2005, genre:"Comedy", platform:"Prime Video", rating:9.0, votes:"680K", duration:{tr:"9 sezon",en:"9 seasons"}, gradient:["#1c1c14","#4a4a20"],
+      desc:{tr:"Sahte bir belgesel formatında, sıradan bir kâğıt şirketindeki çalışanların gündelik absürtlüklerini konu alır.", en:"A mockumentary following the everyday absurdities of employees at an ordinary paper company."},
+      cast:["Steve Carell","John Krasinski","Jenna Fischer"], director:"Greg Daniels" },
+    { id:26, name:"Friends", type:"Series", year:1994, genre:"Comedy", platform:"HBO Max", rating:8.9, votes:"950K", duration:{tr:"10 sezon",en:"10 seasons"}, gradient:["#241a14","#5c3d20"],
+      desc:{tr:"New York'ta yaşayan altı arkadaşın aşk, kariyer ve dostluk üzerine geçen on yıllık hayatını anlatır.", en:"Six friends navigate love, careers and friendship over a decade of life in New York City."},
+      cast:["Jennifer Aniston","Courteney Cox","Matthew Perry"], director:"David Crane, Marta Kauffman" },
+    { id:27, name:"The Sopranos", type:"Series", year:1999, genre:"Crime", platform:"HBO Max", rating:9.2, votes:"420K", duration:{tr:"6 sezon",en:"6 seasons"}, gradient:["#1a1414","#3a2424"],
+      desc:{tr:"New Jersey'li bir mafya patronunun, suç dünyasındaki hayatıyla aile sorunları arasında terapistine açıldığı hikâyesi.", en:"A New Jersey mob boss balances his criminal empire and family troubles while seeing a therapist."},
+      cast:["James Gandolfini","Edie Falco","Lorraine Bracco"], director:"David Chase" },
+    { id:28, name:"Better Call Saul", type:"Series", year:2015, genre:"Crime", platform:"Netflix", rating:8.9, votes:"500K", duration:{tr:"6 sezon",en:"6 seasons"}, gradient:["#1a1f16","#3a4a20"],
+      desc:{tr:"Dürüst bir avukat olmaya çalışan Jimmy McGill'in, yavaş yavaş tanınmış bir suç avukatına dönüşmesini anlatır.", en:"Struggling lawyer Jimmy McGill's slow transformation into the morally flexible criminal attorney Saul Goodman."},
+      cast:["Bob Odenkirk","Rhea Seehorn","Jonathan Banks"], director:"Vince Gilligan, Peter Gould" },
+    { id:29, name:"The Witcher", type:"Series", year:2019, genre:"Fantasy", platform:"Netflix", rating:7.9, votes:"330K", duration:{tr:"4 sezon",en:"4 seasons"}, gradient:["#14181c","#2c3a2c"],
+      desc:{tr:"Canavar avcısı Geralt of Rivia'nın kaderinin, bir prenses ve güçlü bir büyücüyle kesişmesini konu alır.", en:"Monster hunter Geralt of Rivia finds his destiny entwined with a princess and a powerful sorceress."},
+      cast:["Henry Cavill","Freya Allan","Anya Chalotra"], director:"Lauren Schmidt Hissrich" },
+    { id:30, name:"Peaky Blinders", type:"Series", year:2013, genre:"Crime", platform:"Netflix", rating:8.8, votes:"400K", duration:{tr:"6 sezon",en:"6 seasons"}, gradient:["#1a1a1c","#3a3a40"],
+      desc:{tr:"I. Dünya Savaşı sonrası Birmingham'da, Shelby ailesinin çete liderliğinden siyasi güce uzanan yükselişini anlatır.", en:"In post-WWI Birmingham, the Shelby crime family rises from street gangsters to political power players."},
+      cast:["Cillian Murphy","Paul Anderson","Helen McCrory"], director:"Steven Knight" },
+    { id:31, name:"Narcos", type:"Series", year:2015, genre:"Crime", platform:"Netflix", rating:8.8, votes:"400K", duration:{tr:"3 sezon",en:"3 seasons"}, gradient:["#1a1f16","#3a4a20"],
+      desc:{tr:"Kolombiyalı uyuşturucu baronu Pablo Escobar'ın yükselişini ve onu durdurmaya çalışan ajanların mücadelesini konu alır.", en:"The rise of Colombian drug lord Pablo Escobar and the agents who fought to bring him down."},
+      cast:["Wagner Moura","Boyd Holbrook","Pedro Pascal"], director:"Chris Brancato" },
+    { id:32, name:"Black Mirror", type:"Series", year:2011, genre:"SciFi", platform:"Netflix", rating:8.7, votes:"420K", duration:{tr:"6 sezon",en:"6 seasons"}, gradient:["#141418","#2c2c38"],
+      desc:{tr:"Teknolojinin insan davranışları ve toplum üzerindeki karanlık, uyarıcı etkilerini bağımsız bölümlerle işler.", en:"An anthology series exploring the dark, cautionary side of technology's effect on society and human behavior."},
+      cast:["Değişken oyuncu kadrosu"], director:"Charlie Brooker" },
+    { id:33, name:"The Crown", type:"Series", year:2016, genre:"History", platform:"Netflix", rating:8.6, votes:"230K", duration:{tr:"6 sezon",en:"6 seasons"}, gradient:["#1c1a14","#4a3d1f"],
+      desc:{tr:"Kraliçe II. Elizabeth'in tahta çıkışından itibaren İngiliz monarşisinin içindeki siyasi entrikaları ve kişisel hikâyeleri anlatır.", en:"The political rivalries and personal dramas of the British royal family from Queen Elizabeth II's reign onward."},
+      cast:["Claire Foy","Olivia Colman","Imelda Staunton"], director:"Peter Morgan" },
+    { id:34, name:"Squid Game", type:"Series", year:2021, genre:"Thriller", platform:"Netflix", rating:8.0, votes:"500K", duration:{tr:"2 sezon",en:"2 seasons"}, gradient:["#241420","#5c1f4a"],
+      desc:{tr:"Borç içindeki yüzlerce kişinin, büyük bir ödül için ölümcül çocuk oyunlarına katıldığı bir yarışmayı konu alır.", en:"Hundreds of cash-strapped contestants compete in deadly children's games for a massive cash prize."},
+      cast:["Lee Jung-jae","Park Hae-soo","Jung Ho-yeon"], director:"Hwang Dong-hyuk" },
+    { id:35, name:"Avatar", type:"Film", year:2009, genre:"SciFi", platform:"Sinema", rating:7.9, votes:"1.4M", duration:{tr:"162 dk",en:"162 min"}, gradient:["#14241c","#1f5c40"],
+      desc:{tr:"Pandora gezegenine gönderilen felçli bir askerin, yerli Na'vi halkıyla kurduğu bağ sonucu insanlığa karşı çıkmasını anlatır.", en:"A paralyzed marine sent to Pandora bonds with the native Na'vi and ultimately turns against the humans who sent him."},
+      cast:["Sam Worthington","Zoe Saldaña","Sigourney Weaver"], director:"James Cameron" },
+    { id:36, name:"Titanic", type:"Film", year:1997, genre:"Drama", platform:"Sinema", rating:7.9, votes:"1.3M", duration:{tr:"195 dk",en:"195 min"}, gradient:["#141c24","#2c4a68"],
+      desc:{tr:"Titanic gemisinde tanışan farklı sınıflardan iki gencin aşkını ve geminin batışını anlatır.", en:"Two young people from different social classes fall in love aboard the doomed RMS Titanic."},
+      cast:["Leonardo DiCaprio","Kate Winslet","Billy Zane"], director:"James Cameron" },
+    { id:37, name:"The Godfather", type:"Film", year:1972, genre:"Crime", platform:"Sinema", rating:9.2, votes:"2.1M", duration:{tr:"175 dk",en:"175 min"}, gradient:["#1a1414","#3a2424"],
+      desc:{tr:"Corleone ailesinin reisinin emekliye ayrılmasıyla, en küçük oğlunun aile suç imparatorluğunu devralma sürecini anlatır.", en:"The aging patriarch of a crime dynasty transfers control to his reluctant youngest son."},
+      cast:["Marlon Brando","Al Pacino","James Caan"], director:"Francis Ford Coppola" },
+    { id:38, name:"Pulp Fiction", type:"Film", year:1994, genre:"Crime", platform:"Sinema", rating:8.9, votes:"2.2M", duration:{tr:"154 dk",en:"154 min"}, gradient:["#1c1a14","#4a3d1f"],
+      desc:{tr:"Los Angeles'ın yeraltı dünyasında birbirine bağlanan birkaç karakterin hikâyesini doğrusal olmayan bir anlatımla sunar.", en:"The lives of several Los Angeles criminals intertwine in a nonlinear narrative of violence and dark humor."},
+      cast:["John Travolta","Uma Thurman","Samuel L. Jackson"], director:"Quentin Tarantino" },
+    { id:39, name:"Forrest Gump", type:"Film", year:1994, genre:"Drama", platform:"Sinema", rating:8.8, votes:"2.3M", duration:{tr:"142 dk",en:"142 min"}, gradient:["#1c2014","#4a5c20"],
+      desc:{tr:"Zekâ geriliği olan ama saf bir iyi kalple Amerika tarihinin önemli olaylarına tanıklık eden Forrest Gump'ın hayatını anlatır.", en:"A slow-witted but kind-hearted man inadvertently influences several defining historical events in the United States."},
+      cast:["Tom Hanks","Robin Wright","Gary Sinise"], director:"Robert Zemeckis" },
+    { id:40, name:"The Matrix", type:"Film", year:1999, genre:"SciFi", platform:"Sinema", rating:8.7, votes:"2.0M", duration:{tr:"136 dk",en:"136 min"}, gradient:["#141a14","#1f4a24"],
+      desc:{tr:"Gerçekliğin bir bilgisayar simülasyonu olduğunu keşfeden bir hacker'ın, makinelere karşı direnişe katılmasını anlatır.", en:"A computer hacker discovers that reality is a simulation and joins a rebellion against the machines controlling it."},
+      cast:["Keanu Reeves","Laurence Fishburne","Carrie-Anne Moss"], director:"Lana Wachowski, Lilly Wachowski" },
+    { id:41, name:"Joker", type:"Film", year:2019, genre:"Drama", platform:"Sinema", rating:8.4, votes:"1.5M", duration:{tr:"122 dk",en:"122 min"}, gradient:["#1c1414","#4a2020"],
+      desc:{tr:"Toplum tarafından dışlanan bir komedyen adayının, Gotham'ın en bilinen suçlusuna dönüşme sürecini anlatır.", en:"A failed comedian's descent into madness and his transformation into Gotham's most notorious criminal."},
+      cast:["Joaquin Phoenix","Robert De Niro","Zazie Beetz"], director:"Todd Phillips" },
+    { id:42, name:"La La Land", type:"Film", year:2016, genre:"Comedy", platform:"Sinema", rating:8.0, votes:"730K", duration:{tr:"128 dk",en:"128 min"}, gradient:["#241420","#5c2a4a"],
+      desc:{tr:"Los Angeles'ta hayallerinin peşinden koşan bir caz piyanisti ile bir oyuncu adayının aşkını müzikal bir dille anlatır.", en:"A jazz pianist and an aspiring actress fall in love while pursuing their dreams in Los Angeles."},
+      cast:["Ryan Gosling","Emma Stone"], director:"Damien Chazelle" },
+    { id:43, name:"Whiplash", type:"Film", year:2014, genre:"Drama", platform:"Sinema", rating:8.5, votes:"930K", duration:{tr:"107 dk",en:"107 min"}, gradient:["#1a1414","#3a2020"],
+      desc:{tr:"Hırslı bir davulcu öğrencinin, acımasız bir orkestra şefinin eğitimi altında mükemmelliğin sınırlarını zorlamasını anlatır.", en:"An ambitious drum student pushes himself to the brink under the grueling instruction of an abusive conductor."},
+      cast:["Miles Teller","J.K. Simmons"], director:"Damien Chazelle" },
+    { id:44, name:"Barbie", type:"Film", year:2023, genre:"Comedy", platform:"Sinema", rating:6.8, votes:"510K", duration:{tr:"114 dk",en:"114 min"}, gradient:["#241420","#5c1f6b"],
+      desc:{tr:"Barbie Dünyası'nda mükemmel bir hayat yaşayan Barbie'nin, bir varoluş krizi sonrası gerçek dünyaya adım atmasını anlatır.", en:"Barbie suffers an existential crisis in her perfect world and journeys to the real world to find herself."},
+      cast:["Margot Robbie","Ryan Gosling","America Ferrera"], director:"Greta Gerwig" },
+    { id:45, name:"Spirited Away", type:"Film", year:2001, genre:"Animation", platform:"Sinema", rating:8.6, votes:"780K", duration:{tr:"125 dk",en:"125 min"}, gradient:["#14241c","#1f5c48"],
+      desc:{tr:"Ailesiyle taşınırken ruhlar dünyasına sürüklenen küçük bir kızın, ailesini kurtarmak için bir hamamda çalışmasını anlatır.", en:"A young girl wanders into a world of spirits and must work at a bathhouse to save her transformed parents."},
+      cast:["Rumi Hiiragi","Miyu Irino"], director:"Hayao Miyazaki" },
+    { id:46, name:"Your Name", type:"Film", year:2016, genre:"Animation", platform:"Sinema", rating:8.4, votes:"300K", duration:{tr:"106 dk",en:"106 min"}, gradient:["#14181c","#1f3a5c"],
+      desc:{tr:"Bedenleri gizemli bir şekilde yer değiştiren bir kız ve bir erkeğin, birbirlerini bulma çabasını anlatır.", en:"A boy and a girl whose bodies mysteriously swap places try to find each other across time and space."},
+      cast:["Ryûnosuke Kamiki","Mone Kamishiraishi"], director:"Makoto Shinkai" },
+    { id:47, name:"Coco", type:"Film", year:2017, genre:"Animation", platform:"Sinema", rating:8.4, votes:"480K", duration:{tr:"105 dk",en:"105 min"}, gradient:["#241a14","#5c4420"],
+      desc:{tr:"Müzisyen olmayı hayal eden küçük bir çocuğun, Ölüler Günü'nde ölüler diyarına geçerek aile sırlarını keşfetmesini anlatır.", en:"A boy who dreams of becoming a musician is transported to the Land of the Dead and uncovers his family's secret history."},
+      cast:["Anthony Gonzalez","Gael García Bernal"], director:"Lee Unkrich, Adrian Molina" },
+    { id:48, name:"The Grand Budapest Hotel", type:"Film", year:2014, genre:"Comedy", platform:"Sinema", rating:8.1, votes:"650K", duration:{tr:"99 dk",en:"99 min"}, gradient:["#241420","#6b2a5c"],
+      desc:{tr:"Efsanevi bir otel konsiyerjinin, zengin bir müşterisinin ölümü sonrası çaldığı iddia edilen değerli bir tablo yüzünden başına gelenleri anlatır.", en:"A legendary concierge becomes the prime suspect in the theft of a priceless painting following a wealthy guest's death."},
+      cast:["Ralph Fiennes","Tony Revolori"], director:"Wes Anderson" },
+    { id:49, name:"Knives Out", type:"Film", year:2019, genre:"Mystery", platform:"Sinema", rating:7.9, votes:"650K", duration:{tr:"130 dk",en:"130 min"}, gradient:["#1a1f16","#3a4a20"],
+      desc:{tr:"Ünlü bir polisiye yazarının şüpheli ölümünü araştırmak üzere çağrılan dedektifin, ailenin karanlık sırlarını ortaya çıkarmasını anlatır.", en:"A detective investigates the suspicious death of a crime novelist, unraveling his dysfunctional family's dark secrets."},
+      cast:["Daniel Craig","Chris Evans","Ana de Armas"], director:"Rian Johnson" },
+    { id:50, name:"Mad Max: Fury Road", type:"Film", year:2015, genre:"Action", platform:"Sinema", rating:8.1, votes:"1.1M", duration:{tr:"120 dk",en:"120 min"}, gradient:["#241a14","#6b4420"],
+      desc:{tr:"Kıyamet sonrası bir çölde, zalim bir diktatörden kaçan isyancı bir kadına yardım eden yalnız bir hayatta kalanın hikâyesi.", en:"In a post-apocalyptic wasteland, a lone survivor joins a rebellious warrior fleeing a tyrannical warlord."},
+      cast:["Tom Hardy","Charlize Theron"], director:"George Miller" }
+  ];
+
+  let lang = "tr";
+  let activeTab = "catalog";
+  const genreOrder = ["Drama","Crime","SciFi","Fantasy","Comedy","Thriller","Animation","Action","Biography","Mystery","History"];
+
+  const grid = document.getElementById('grid');
+  const resultCount = document.getElementById('resultCount');
+  const emptyState = document.getElementById('emptyState');
+  const genreFiltersEl = document.getElementById('genreFilters');
+  const platformFiltersEl = document.getElementById('platformFilters');
+  const tabFiltersEl = document.getElementById('tabFilters');
+  const searchInput = document.getElementById('search');
+  const footerNote = document.getElementById('footerNote');
+  let activeGenre = "ALL";
+  let activePlatform = "ALL";
+  let query = "";
+
+  function currentList() { return activeTab === "catalog" ? titles : upcoming; }
+  function usedGenresFor(list) { return genreOrder.filter(g => list.some(t => t.genre === g)); }
+  function platformsFor(list) { return Array.from(new Set(list.map(t => t.platform))); }
+
+  function formatDate(iso, s) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return lang === 'tr' ? `${d} ${s.months[m-1]} ${y}` : `${s.months[m-1]} ${d}, ${y}`;
+  }
+
+  const GENRE_ICONS = {
+    Drama: '<circle cx="35" cy="40" r="18" fill="none" stroke="currentColor" stroke-width="4"/><path d="M23 46c2 7 8 12 12 12s10-5 12-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="65" cy="62" r="18" fill="none" stroke="currentColor" stroke-width="4"/><path d="M77 56c-2-7-8-12-12-12s-10 5-12 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+    Crime: '<circle cx="38" cy="42" r="20" fill="none" stroke="currentColor" stroke-width="4"/><line x1="52" y1="56" x2="78" y2="82" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+    SciFi: '<circle cx="50" cy="50" r="10" fill="currentColor"/><ellipse cx="50" cy="50" rx="42" ry="16" fill="none" stroke="currentColor" stroke-width="4" transform="rotate(-20 50 50)"/><ellipse cx="50" cy="50" rx="42" ry="16" fill="none" stroke="currentColor" stroke-width="4" transform="rotate(25 50 50)"/>',
+    Fantasy: '<line x1="25" y1="78" x2="68" y2="22" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M60 14l14-2-2 14-28 30-12-12z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><line x1="18" y1="85" x2="30" y2="73" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+    Comedy: '<circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="4"/><path d="M34 58c5 9 13 14 16 14s11-5 16-14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="37" cy="40" r="4" fill="currentColor"/><circle cx="63" cy="40" r="4" fill="currentColor"/>',
+    Thriller: '<ellipse cx="50" cy="50" rx="38" ry="22" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="50" cy="50" r="11" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="50" cy="50" r="3" fill="currentColor"/>',
+    Animation: '<path d="M50 10l9 20 22 3-16 16 4 22-19-11-19 11 4-22-16-16 22-3z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+    Action: '<path d="M55 8L28 52h16l-6 40 34-48H56z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+    Biography: '<rect x="22" y="18" width="40" height="52" rx="3" fill="none" stroke="currentColor" stroke-width="4"/><line x1="30" y1="30" x2="54" y2="30" stroke="currentColor" stroke-width="3"/><line x1="30" y1="40" x2="54" y2="40" stroke="currentColor" stroke-width="3"/><line x1="30" y1="50" x2="46" y2="50" stroke="currentColor" stroke-width="3"/>',
+    Mystery: '<circle cx="42" cy="42" r="22" fill="none" stroke="currentColor" stroke-width="4"/><line x1="58" y1="58" x2="80" y2="80" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><text x="34" y="50" font-size="24" fill="currentColor" font-family="sans-serif">?</text>',
+    History: '<line x1="18" y1="82" x2="82" y2="82" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line x1="26" y1="82" x2="26" y2="34" stroke="currentColor" stroke-width="5"/><line x1="50" y1="82" x2="50" y2="34" stroke="currentColor" stroke-width="5"/><line x1="74" y1="82" x2="74" y2="34" stroke="currentColor" stroke-width="5"/><polygon points="14,34 50,14 86,34" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>'
+  };
+  function genreIconSvg(genre) {
+    const path = GENRE_ICONS[genre] || GENRE_ICONS.Drama;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${path}</svg>`;
+  }
+
+  function buildChips(container, items, getLabel, active, onPick) {
+    container.innerHTML = "";
+    const allBtn = document.createElement('button');
+    allBtn.className = 'chip';
+    allBtn.textContent = STR[lang].all;
+    allBtn.setAttribute('aria-pressed', active === "ALL" ? 'true' : 'false');
+    allBtn.addEventListener('click', () => onPick("ALL"));
+    container.appendChild(allBtn);
+    items.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.textContent = getLabel(item);
+      btn.setAttribute('aria-pressed', active === item ? 'true' : 'false');
+      btn.addEventListener('click', () => onPick(item));
+      container.appendChild(btn);
+    });
+  }
+
+  function matches(t) {
+    const genreOk = activeGenre === "ALL" || t.genre === activeGenre;
+    const platformOk = activePlatform === "ALL" || t.platform === activePlatform;
+    const q = query.trim().toLocaleLowerCase(lang === 'tr' ? 'tr' : 'en');
+    const queryOk = !q || t.name.toLocaleLowerCase(lang === 'tr' ? 'tr' : 'en').includes(q) || STR[lang].genres[t.genre].toLocaleLowerCase().includes(q) || t.platform.toLowerCase().includes(q);
+    return genreOk && platformOk && queryOk;
+  }
+
+  function render() {
+    const s = STR[lang];
+    searchInput.placeholder = s.searchPlaceholder;
+    footerNote.textContent = s.footer;
+
+    tabFiltersEl.innerHTML = "";
+    [["catalog", s.tabCatalog], ["upcoming", s.tabUpcoming]].forEach(([key, label]) => {
+      const btn = document.createElement('button');
+      btn.className = 'chip tab-chip';
+      btn.innerHTML = (key === "upcoming" ? '<span class="soon-dot"></span>' : '') + label;
+      btn.setAttribute('aria-pressed', activeTab === key ? 'true' : 'false');
+      btn.addEventListener('click', () => { activeTab = key; activeGenre = "ALL"; activePlatform = "ALL"; render(); });
+      tabFiltersEl.appendChild(btn);
+    });
+
+    const list = currentList();
+    buildChips(platformFiltersEl, platformsFor(list), p => p, activePlatform, p => { activePlatform = p; render(); });
+    buildChips(genreFiltersEl, usedGenresFor(list), g => s.genres[g], activeGenre, g => { activeGenre = g; render(); });
+
+    const filtered = list.filter(matches);
+    grid.innerHTML = "";
+    emptyState.hidden = filtered.length > 0;
+    emptyState.textContent = s.empty;
+    resultCount.textContent = s.results(filtered.length);
+    filtered.forEach(t => {
+      const card = document.createElement('button');
+      card.className = 'card';
+      const badge = activeTab === "catalog"
+        ? `<span class="poster-badge">★ ${t.rating.toFixed(1)}</span>`
+        : `<span class="release-badge">${formatDate(t.date, s)}</span>`;
+      const metaLine = activeTab === "catalog"
+        ? `${t.year} · ${s.types[t.type]} · ${s.genres[t.genre]}`
+        : `${s.types[t.type]} · ${s.genres[t.genre]}`;
+      card.innerHTML = `
+        <div class="poster" style="background:linear-gradient(160deg, ${t.gradient[0]}, ${t.gradient[1]})">
+          <span class="poster-icon">${genreIconSvg(t.genre)}</span>
+          <span class="poster-platform">${t.platform}</span>
+          ${badge}
+          <span class="poster-title">${t.name}</span>
+        </div>
+        <div class="card-meta">
+          <span class="year-type">${metaLine}</span>
+        </div>`;
+      card.addEventListener('click', () => openPanel(t));
+      grid.appendChild(card);
+    });
+  }
+
+  const scrim = document.getElementById('scrim');
+  const panel = document.getElementById('panel');
+  const panelContent = document.getElementById('panelContent');
+
+  function openPanel(t) {
+    const s = STR[lang];
+    const isUpcoming = activeTab === "upcoming";
+    const statsHtml = isUpcoming
+      ? `<div class="stat"><span class="num">${formatDate(t.date, s)}</span><span class="lbl">${s.releaseLabel}</span></div>`
+      : `<div class="stat"><span class="num">★ ${t.rating.toFixed(1)}</span><span class="lbl">${t.votes} ${s.ratingLabel}</span></div>
+         <div class="stat"><span class="num">${t.year}</span><span class="lbl">${s.yearLabel}</span></div>
+         <div class="stat"><span class="num">${t.duration[lang]}</span><span class="lbl">${s.durationLabel}</span></div>`;
+    const extraSections = isUpcoming
+      ? `<div class="trust-note">${s.upcomingNote}</div>`
+      : `<div class="panel-section">
+          <h3>${s.directorLabel}</h3>
+          <p>${t.director}</p>
+        </div>
+        <div class="panel-section">
+          <h3>${s.castLabel}</h3>
+          <div class="tag-row">${t.cast.map(c => `<span class="tag">${c}</span>`).join('')}</div>
+        </div>`;
+    panelContent.innerHTML = `
+      <div class="panel-hero" style="background:linear-gradient(160deg, ${t.gradient[0]}, ${t.gradient[1]})">
+        <span class="poster-icon" style="width:140px;height:140px;top:-30px;right:-30px;">${genreIconSvg(t.genre)}</span>
+        <button class="panel-close" id="panelClose" aria-label="${s.close}">✕</button>
+        <h2>${t.name}</h2>
+      </div>
+      <div class="panel-body">
+        <div class="panel-stats">${statsHtml}</div>
+        <div class="panel-section">
+          <h3>${s.summary}</h3>
+          <p>${t.desc[lang]}</p>
+        </div>
+        <div class="panel-section">
+          <h3>${s.genreLabel}</h3>
+          <div class="tag-row"><span class="tag">${s.genres[t.genre]}</span><span class="tag">${s.types[t.type]}</span><span class="tag">${t.platform}</span></div>
+        </div>
+        ${extraSections}
+        <div class="trust-note">${s.trust}</div>
+      </div>`;
+    document.getElementById('panelClose').addEventListener('click', closePanel);
+    panel.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+    scrim.classList.add('open');
+  }
+  function closePanel() {
+    panel.classList.remove('open');
+    panel.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('open');
+  }
+  scrim.addEventListener('click', closePanel);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+
+  searchInput.addEventListener('input', e => { query = e.target.value; render(); });
+
+  document.getElementById('langSwitch').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-lang]');
+    if (!btn) return;
+    lang = btn.dataset.lang;
+    document.querySelectorAll('#langSwitch button').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+    try { localStorage.setItem('sr-lang', lang); } catch(e) {}
+    render();
+  });
+
+  try {
+    const saved = localStorage.getItem('sr-lang');
+    if (saved === 'en' || saved === 'tr') lang = saved;
+  } catch(e) {}
+  document.querySelectorAll('#langSwitch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'));
+
+  render();
+
+  // Service worker: only takes effect once this page is hosted on its own domain.
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  } catch (e) {}
+})();
+</script>
